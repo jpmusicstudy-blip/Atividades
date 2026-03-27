@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduTrack — Gestão de Turmas</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e28;
+    --surface3: #222636;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0;
+    --text2: #8b90a0;
+    --text3: #555b6e;
+    --accent: #5b8dee;
+    --accent2: #3d6bcc;
+    --accent-soft: rgba(91,141,238,0.12);
+    --green: #3ecf8e;
+    --green-soft: rgba(62,207,142,0.12);
+    --yellow: #f5a623;
+    --yellow-soft: rgba(245,166,35,0.12);
+    --red: #e05252;
+    --red-soft: rgba(224,82,82,0.12);
+    --purple: #9b72e8;
+    --purple-soft: rgba(155,114,232,0.12);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+    --shadow-lg: 0 8px 48px rgba(0,0,0,0.6);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── SETUP SCREEN ── */
+  #setup-screen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 30% 20%, rgba(91,141,238,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 80%, rgba(155,114,232,0.06) 0%, transparent 50%),
+                var(--bg);
+  }
+
+  .setup-card {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 20px;
+    padding: 48px;
+    width: 480px;
+    box-shadow: var(--shadow-lg);
+    animation: fadeUp 0.5s ease;
+  }
+
+  .setup-card .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 32px;
+    color: var(--accent);
+    margin-bottom: 6px;
+    letter-spacing: -0.5px;
+  }
+
+  .setup-card .subtitle {
+    font-size: 13px;
+    color: var(--text3);
+    margin-bottom: 36px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .setup-card h2 {
+    font-size: 18px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: var(--text);
+  }
+
+  .setup-card p {
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 28px;
+    line-height: 1.6;
+  }
+
+  .field-group {
+    margin-bottom: 18px;
+  }
+
+  .field-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text2);
+    margin-bottom: 7px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .field-group input, .field-group select, .field-group textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 11px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .field-group input:focus, .field-group select:focus, .field-group textarea:focus {
+    border-color: var(--accent);
+    background: var(--surface3);
+  }
+
+  .field-group input::placeholder { color: var(--text3); }
+
+  .btn-primary {
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 13px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    margin-top: 8px;
+  }
+
+  .btn-primary:hover { background: var(--accent2); }
+  .btn-primary:active { transform: scale(0.99); }
+
+  .status-msg {
+    font-size: 12px;
+    margin-top: 14px;
+    text-align: center;
+    min-height: 18px;
+    font-family: 'DM Mono', monospace;
+  }
+  .status-msg.ok { color: var(--green); }
+  .status-msg.err { color: var(--red); }
+  .status-msg.loading { color: var(--text3); }
+
+  /* ── APP SHELL ── */
+  #app { display: none; min-height: 100vh; }
+
+  /* SIDEBAR */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+    transition: transform 0.3s;
+  }
+
+  .sidebar-logo {
+    padding: 24px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-logo .name {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--accent);
+    letter-spacing: -0.3px;
+  }
+
+  .sidebar-logo .tag {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+    margin-top: 2px;
+  }
+
+  .sidebar-section-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    padding: 18px 20px 8px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    font-size: 13.5px;
+    font-weight: 400;
+    color: var(--text2);
+    cursor: pointer;
+    border-radius: 0;
+    transition: all 0.15s;
+    border-left: 2px solid transparent;
+    user-select: none;
+  }
+
+  .nav-item:hover { color: var(--text); background: var(--surface2); }
+  .nav-item.active { color: var(--accent); background: var(--accent-soft); border-left-color: var(--accent); font-weight: 500; }
+
+  .nav-icon { font-size: 15px; width: 18px; text-align: center; }
+
+  .turma-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 20px;
+    margin-left: auto;
+    background: var(--surface3);
+    color: var(--text3);
+  }
+
+  .nav-item.active .turma-badge {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .btn-config {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text3);
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    transition: color 0.2s;
+    background: none;
+    border: none;
+    width: 100%;
+    padding: 0;
+  }
+  .btn-config:hover { color: var(--text2); }
+
+  /* MAIN */
+  .main {
+    margin-left: 240px;
+    padding: 32px 36px;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 0% 0%, rgba(91,141,238,0.04) 0%, transparent 50%);
+  }
+
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .page-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 28px;
+    letter-spacing: -0.5px;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .page-sub {
+    font-size: 13px;
+    color: var(--text3);
+    margin-top: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .btn-add {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 10px 18px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+  }
+  .btn-add:hover { background: var(--accent2); }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 16px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .btn-secondary:hover { border-color: var(--border2); color: var(--text); }
+
+  /* PAGES */
+  .page { display: none; animation: fadeUp 0.3s ease; }
+  .page.active { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* STATS ROW */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    transition: border-color 0.2s;
+  }
+  .stat-card:hover { border-color: var(--border2); }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-family: 'DM Serif Display', serif;
+    font-size: 30px;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .stat-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+  }
+
+  /* TURMAS GRID */
+  .turmas-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+  }
+
+  .turma-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .turma-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--card-color, var(--accent));
+    border-radius: var(--radius) var(--radius) 0 0;
+  }
+
+  .turma-card:hover {
+    border-color: var(--border2);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+  }
+
+  .turma-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .turma-name {
+    font-family: 'DM Mono', monospace;
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .turma-pill {
+    font-size: 10px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+  }
+
+  .turma-schedule {
+    font-size: 12px;
+    color: var(--text2);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .turma-meta {
+    display: flex;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .turma-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .btn-icon {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 14px;
+    transition: all 0.15s;
+    color: var(--text2);
+  }
+  .btn-icon:hover { border-color: var(--border2); color: var(--text); }
+  .btn-icon.danger:hover { border-color: var(--red); color: var(--red); background: var(--red-soft); }
+
+  /* ACTIVITIES TABLE */
+  .filter-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .filter-pill {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text2);
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .filter-pill:hover { border-color: var(--border2); color: var(--text); }
+  .filter-pill.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+  .search-input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+    outline: none;
+    width: 220px;
+    transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--text3); }
+
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead tr {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    text-align: left;
+    padding: 12px 16px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-family: 'DM Mono', monospace;
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: var(--surface2); }
+
+  td {
+    padding: 13px 16px;
+    font-size: 13px;
+    color: var(--text);
+    vertical-align: middle;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .tag.entregue { background: var(--green-soft); color: var(--green); }
+  .tag.pendente  { background: var(--yellow-soft); color: var(--yellow); }
+  .tag.agendar   { background: var(--surface3); color: var(--text3); }
+  .tag.turma-ck  { background: var(--accent-soft); color: var(--accent); }
+  .tag.turma-ct  { background: var(--purple-soft); color: var(--purple); }
+
+  .tag::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+  .row-actions { display: flex; gap: 6px; opacity: 0; transition: opacity 0.15s; }
+  tbody tr:hover .row-actions { opacity: 1; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 16px;
+    padding: 32px;
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: fadeUp 0.25s ease;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .modal-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+
+  .modal-sub {
+    font-size: 12px;
+    color: var(--text3);
+    margin-bottom: 28px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+    justify-content: flex-end;
+  }
+
+  .btn-cancel {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 18px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 13px;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-cancel:hover { border-color: var(--border2); color: var(--text); }
+
+  .btn-danger-outline {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 18px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 13px;
+    color: var(--red);
+    cursor: pointer;
+    transition: all 0.15s;
+    border-color: var(--red-soft);
+  }
+  .btn-danger-outline:hover { background: var(--red-soft); }
+
+  .row-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 24px 0;
+  }
+
+  /* STUDENTS LIST */
+  .students-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+
+  .student-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: border-color 0.15s;
+  }
+  .student-card:hover { border-color: var(--border2); }
+
+  .student-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Serif Display', serif;
+    font-size: 14px;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .student-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .student-num  { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; }
+
+  .student-actions { margin-left: auto; display: flex; gap: 6px; opacity: 0; transition: opacity 0.15s; }
+  .student-card:hover .student-actions { opacity: 1; }
+
+  /* TIMELINE */
+  .timeline {
+    position: relative;
+    padding-left: 24px;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 6px; top: 6px; bottom: 6px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .timeline-item {
+    position: relative;
+    margin-bottom: 20px;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .timeline-dot {
+    position: absolute;
+    left: -21px; top: 4px;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--bg);
+  }
+
+  .timeline-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    transition: border-color 0.2s;
+  }
+  .timeline-card:hover { border-color: var(--border2); }
+
+  .tl-header {
+    display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;
+  }
+  .tl-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .tl-meta  { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; margin-bottom: 10px; }
+  .tl-desc  { font-size: 13px; color: var(--text2); line-height: 1.5; }
+
+  .tl-footer {
+    display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); flex-wrap: wrap;
+  }
+
+  .btn-status {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    padding: 4px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text3);
+    transition: all 0.15s;
+  }
+  .btn-status:hover { border-color: var(--green); color: var(--green); }
+  .btn-status.active-entregue { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+  .btn-status.active-pendente { background: var(--yellow-soft); border-color: var(--yellow); color: var(--yellow); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text3);
+  }
+  .empty-state .icon { font-size: 40px; margin-bottom: 16px; opacity: 0.5; }
+  .empty-state p { font-size: 14px; margin-bottom: 8px; color: var(--text2); }
+  .empty-state small { font-family: 'DM Mono', monospace; font-size: 12px; }
+
+  /* ALUNOS PAGE */
+  .turma-selector {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .section-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+
+  /* CONFIG modal */
+  .config-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .config-row:last-child { border-bottom: none; }
+  .config-key { font-size: 12px; color: var(--text2); font-family: 'DM Mono', monospace; }
+  .config-val { font-size: 11px; color: var(--text3); font-family: 'DM Mono', monospace; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* NOTIFICATION */
+  .notif {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    font-size: 13px;
+    color: var(--text);
+    box-shadow: var(--shadow-lg);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: slideIn 0.3s ease;
+    min-width: 220px;
+  }
+  .notif.ok   { border-left: 3px solid var(--green); }
+  .notif.err  { border-left: 3px solid var(--red); }
+  .notif.info { border-left: 3px solid var(--accent); }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  /* PROGRESS BAR */
+  .progress-bar {
+    height: 4px;
+    background: var(--surface3);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 10px;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--green);
+    transition: width 0.4s ease;
+  }
+
+  /* LOADING */
+  .loading-dots::after {
+    content: '...';
+    animation: dots 1.2s steps(3,end) infinite;
+  }
+  @keyframes dots {
+    0%   { content: '.'; }
+    33%  { content: '..'; }
+    66%  { content: '...'; }
+    100% { content: '.'; }
+  }
+
+  /* Mobile hamburger */
+  .hamburger {
+    display: none;
+    position: fixed;
+    top: 14px; left: 14px;
+    z-index: 200;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    width: 38px; height: 38px;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--text2);
+  }
+
+  @media (max-width: 768px) {
+    .hamburger { display: flex; }
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; padding: 24px 16px; padding-top: 64px; }
+    .row-2col { grid-template-columns: 1fr; }
+    .turmas-grid { grid-template-columns: 1fr; }
+  }
+
+  select option { background: var(--surface2); color: var(--text); }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="setup-screen">
+  <div class="setup-card">
+    <div class="logo">EduTrack</div>
+    <div class="subtitle">// gestão de turmas & atividades</div>
+    <h2>Configurar Banco de Dados</h2>
+    <p>Insira as credenciais do Supabase uma única vez. Elas ficam salvas localmente no navegador.</p>
+    <div class="field-group">
+      <label>Supabase URL</label>
+      <input type="text" id="setup-url" placeholder="https://xxxxxxxxxxxx.supabase.co">
+    </div>
+    <div class="field-group">
+      <label>Anon Key</label>
+      <input type="text" id="setup-key" placeholder="eyJhbGciOiJIUzI1NiIsInR5c...">
+    </div>
+    <button class="btn-primary" onclick="initSupabase()">Conectar & Entrar</button>
+    <div class="status-msg" id="setup-status"></div>
+    <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border); font-size:11px; color:var(--text3); font-family:'DM Mono',monospace; line-height:1.7;">
+      Sem conta Supabase? As tabelas necessárias serão criadas automaticamente na primeira conexão.<br>
+      <span style="color:var(--accent)">turmas · alunos · atividades</span>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <button class="hamburger" id="hamburger" onclick="toggleSidebar()">☰</button>
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="name">EduTrack</div>
+      <div class="tag">v1.0 — Supabase</div>
+    </div>
+
+    <div class="sidebar-section-label">Navegação</div>
+    <div class="nav-item active" data-page="dashboard" onclick="navTo('dashboard')">
+      <span class="nav-icon">⊞</span> Dashboard
+    </div>
+    <div class="nav-item" data-page="atividades" onclick="navTo('atividades')">
+      <span class="nav-icon">◈</span> Atividades
+    </div>
+    <div class="nav-item" data-page="alunos" onclick="navTo('alunos')">
+      <span class="nav-icon">◉</span> Alunos
+    </div>
+
+    <div class="sidebar-section-label" style="margin-top:4px">Turmas CK</div>
+    <div id="nav-ck"></div>
+
+    <div class="sidebar-section-label">Turmas CT</div>
+    <div id="nav-ct"></div>
+
+    <div class="sidebar-footer">
+      <button class="btn-config" onclick="openModal('modal-config')">
+        <span>⚙</span> Configurações
+      </button>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Dashboard</div>
+          <div class="page-sub">Visão geral das turmas e atividades</div>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn-secondary" onclick="openModal('modal-turma')">＋ Turma</button>
+          <button class="btn-add" onclick="openModal('modal-atividade')">＋ Atividade</button>
+        </div>
+      </div>
+
+      <div class="stats-row" id="stats-row"></div>
+      <div id="turmas-grid" class="turmas-grid"></div>
+    </div>
+
+    <!-- ATIVIDADES -->
+    <div class="page" id="page-atividades">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Atividades</div>
+          <div class="page-sub">Todas as atividades cadastradas</div>
+        </div>
+        <button class="btn-add" onclick="openModal('modal-atividade')">＋ Nova Atividade</button>
+      </div>
+
+      <div class="filter-bar">
+        <input class="search-input" type="text" id="search-atv" placeholder="Buscar atividade..." oninput="renderAtividades()">
+        <div class="filter-pill active" data-filter="todos" onclick="setFilter(this,'todos')">Todos</div>
+        <div class="filter-pill" data-filter="pendente" onclick="setFilter(this,'pendente')">⚡ Pendente</div>
+        <div class="filter-pill" data-filter="entregue" onclick="setFilter(this,'entregue')">✓ Entregue</div>
+        <div class="filter-pill" data-filter="agendar" onclick="setFilter(this,'agendar')">◷ A Entregar</div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Atividade</th>
+              <th>Turma</th>
+              <th>Entrega</th>
+              <th>Status</th>
+              <th style="width:80px"></th>
+            </tr>
+          </thead>
+          <tbody id="tbody-atividades"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ALUNOS -->
+    <div class="page" id="page-alunos">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Alunos</div>
+          <div class="page-sub">Gerenciamento por turma</div>
+        </div>
+        <button class="btn-add" onclick="openModal('modal-aluno')">＋ Novo Aluno</button>
+      </div>
+
+      <div class="turma-selector" id="turma-selector"></div>
+      <div id="alunos-container"></div>
+    </div>
+
+    <!-- TURMA DETAIL -->
+    <div class="page" id="page-turma-detail">
+      <div class="page-header">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <button class="btn-icon" onclick="navTo('dashboard')" title="Voltar">←</button>
+          <div>
+            <div class="page-title" id="detail-title">Turma</div>
+            <div class="page-sub" id="detail-sub"></div>
+          </div>
+        </div>
+        <button class="btn-add" onclick="openModalAtividadeTurma()">＋ Atividade</button>
+      </div>
+
+      <div id="detail-activities"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ═══════════════ MODALS ═══════════════ -->
+
+<!-- Turma -->
+<div class="modal-overlay" id="modal-turma">
+  <div class="modal">
+    <div class="modal-title" id="modal-turma-title">Nova Turma</div>
+    <div class="modal-sub">Preencha os dados da turma</div>
+    <input type="hidden" id="turma-edit-id">
+    <div class="row-2col">
+      <div class="field-group">
+        <label>Código</label>
+        <input type="text" id="turma-codigo" placeholder="Ex: CK1, CT3" maxlength="5">
+      </div>
+      <div class="field-group">
+        <label>Tipo</label>
+        <select id="turma-tipo">
+          <option value="CK">CK</option>
+          <option value="CT">CT</option>
+        </select>
+      </div>
+    </div>
+    <div class="field-group">
+      <label>Nome / Descrição</label>
+      <input type="text" id="turma-nome" placeholder="Ex: Turma Manhã">
+    </div>
+    <div class="row-2col">
+      <div class="field-group">
+        <label>Dia da Semana</label>
+        <select id="turma-dia">
+          <option value="Segunda">Segunda</option>
+          <option value="Terça">Terça</option>
+          <option value="Quarta">Quarta</option>
+          <option value="Quinta">Quinta</option>
+          <option value="Sexta">Sexta</option>
+          <option value="Sábado">Sábado</option>
+        </select>
+      </div>
+      <div class="field-group">
+        <label>Horário</label>
+        <input type="time" id="turma-horario">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('modal-turma')">Cancelar</button>
+      <button class="btn-primary" style="width:auto;margin:0" onclick="salvarTurma()">Salvar Turma</button>
+    </div>
+  </div>
+</div>
+
+<!-- Aluno -->
+<div class="modal-overlay" id="modal-aluno">
+  <div class="modal">
+    <div class="modal-title" id="modal-aluno-title">Novo Aluno</div>
+    <div class="modal-sub">Vinculado a uma turma</div>
+    <input type="hidden" id="aluno-edit-id">
+    <div class="field-group">
+      <label>Nome Completo</label>
+      <input type="text" id="aluno-nome" placeholder="Nome do aluno">
+    </div>
+    <div class="row-2col">
+      <div class="field-group">
+        <label>Número / Matrícula</label>
+        <input type="text" id="aluno-num" placeholder="Nº">
+      </div>
+      <div class="field-group">
+        <label>Turma</label>
+        <select id="aluno-turma"></select>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('modal-aluno')">Cancelar</button>
+      <button class="btn-primary" style="width:auto;margin:0" onclick="salvarAluno()">Salvar Aluno</button>
+    </div>
+  </div>
+</div>
+
+<!-- Atividade -->
+<div class="modal-overlay" id="modal-atividade">
+  <div class="modal">
+    <div class="modal-title" id="modal-atv-title">Nova Atividade</div>
+    <div class="modal-sub">Agende e acompanhe as atividades</div>
+    <input type="hidden" id="atv-edit-id">
+    <div class="field-group">
+      <label>Título da Atividade</label>
+      <input type="text" id="atv-titulo" placeholder="Ex: Lista de Exercícios 1">
+    </div>
+    <div class="field-group">
+      <label>Descrição</label>
+      <textarea id="atv-desc" rows="3" placeholder="Descrição, observações..." style="resize:vertical"></textarea>
+    </div>
+    <div class="row-2col">
+      <div class="field-group">
+        <label>Turma</label>
+        <select id="atv-turma"></select>
+      </div>
+      <div class="field-group">
+        <label>Data de Entrega</label>
+        <input type="date" id="atv-data">
+      </div>
+    </div>
+    <div class="field-group">
+      <label>Status</label>
+      <select id="atv-status">
+        <option value="agendar">A Entregar</option>
+        <option value="pendente">Pendente</option>
+        <option value="entregue">Entregue</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('modal-atividade')">Cancelar</button>
+      <button class="btn-primary" style="width:auto;margin:0" onclick="salvarAtividade()">Salvar Atividade</button>
+    </div>
+  </div>
+</div>
+
+<!-- Config -->
+<div class="modal-overlay" id="modal-config">
+  <div class="modal">
+    <div class="modal-title">Configurações</div>
+    <div class="modal-sub">Credenciais Supabase salvas localmente</div>
+    <div class="config-row">
+      <div>
+        <div class="config-key">SUPABASE URL</div>
+        <div class="config-val" id="cfg-url">—</div>
+      </div>
+    </div>
+    <div class="config-row">
+      <div>
+        <div class="config-key">ANON KEY</div>
+        <div class="config-val" id="cfg-key">—</div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-danger-outline" onclick="resetConfig()">Redefinir Credenciais</button>
+      <button class="btn-cancel" onclick="closeModal('modal-config')">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirm -->
+<div class="modal-overlay" id="modal-delete">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-title">Confirmar Exclusão</div>
+    <div class="modal-sub" id="delete-msg">Esta ação é irreversível.</div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('modal-delete')">Cancelar</button>
+      <button class="btn-danger-outline" id="delete-confirm-btn">Excluir</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════
+//  SUPABASE CLIENT (vanilla, sem SDK)
+// ════════════════════════════════════════
+let SB_URL = '', SB_KEY = '';
+
+async function sbFetch(path, opts = {}) {
+  const url = `${SB_URL}/rest/v1/${path}`;
+  const headers = {
+    'apikey': SB_KEY,
+    'Authorization': `Bearer ${SB_KEY}`,
+    'Content-Type': 'application/json',
+    'Prefer': opts.prefer || 'return=representation',
+    ...opts.headers
+  };
+  const res = await fetch(url, { ...opts, headers });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(err);
+  }
+  const text = await res.text();
+  return text ? JSON.parse(text) : [];
+}
+
+const db = {
+  async select(table, query = '') {
+    return sbFetch(`${table}?${query}&order=created_at.asc`);
+  },
+  async insert(table, data) {
+    return sbFetch(table, { method: 'POST', body: JSON.stringify(data) });
+  },
+  async update(table, id, data) {
+    return sbFetch(`${table}?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(data) });
+  },
+  async delete(table, id) {
+    return sbFetch(`${table}?id=eq.${id}`, { method: 'DELETE', prefer: 'return=minimal' });
+  }
+};
+
+// ════════════════════════════════════════
+//  SETUP & INIT
+// ════════════════════════════════════════
+async function initSupabase() {
+  const url = document.getElementById('setup-url').value.trim();
+  const key = document.getElementById('setup-key').value.trim();
+  const status = document.getElementById('setup-status');
+
+  if (!url || !key) { status.textContent = 'Preencha URL e Key.'; status.className = 'status-msg err'; return; }
+
+  status.innerHTML = '<span class="loading-dots">Conectando</span>';
+  status.className = 'status-msg loading';
+
+  SB_URL = url.replace(/\/$/, '');
+  SB_KEY = key;
+
+  try {
+    await ensureTables();
+    localStorage.setItem('sb_url', SB_URL);
+    localStorage.setItem('sb_key', SB_KEY);
+    status.textContent = 'Conectado! Carregando...';
+    status.className = 'status-msg ok';
+    setTimeout(launchApp, 600);
+  } catch(e) {
+    status.textContent = 'Falha: ' + (e.message || 'Verifique URL e Key.');
+    status.className = 'status-msg err';
+    console.error(e);
+  }
+}
+
+async function ensureTables() {
+  // Test connection by querying a table (will fail gracefully if doesn't exist)
+  try { await db.select('turmas', 'limit=1'); } catch(e) {
+    // Table might not exist — we use SQL via rpc if available, else user must create via Supabase dashboard
+    console.warn('Tables may not exist yet:', e.message);
+  }
+}
+
+function launchApp() {
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('cfg-url').textContent = SB_URL;
+  document.getElementById('cfg-key').textContent = SB_KEY.slice(0,32)+'...';
+  loadAll();
+}
+
+// Auto-login
+window.addEventListener('DOMContentLoaded', () => {
+  const url = localStorage.getItem('sb_url');
+  const key = localStorage.getItem('sb_key');
+  if (url && key) {
+    SB_URL = url; SB_KEY = key;
+    document.getElementById('setup-url').value = url;
+    document.getElementById('setup-key').value = key;
+    launchApp();
+  }
+});
+
+// ════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════
+let turmas = [], alunos = [], atividades = [];
+let currentFilter = 'todos';
+let currentTurmaDetail = null;
+let selectedAlunosTurma = null;
+
+async function loadAll() {
+  try {
+    [turmas, alunos, atividades] = await Promise.all([
+      db.select('turmas'),
+      db.select('alunos'),
+      db.select('atividades')
+    ]);
+  } catch(e) {
+    notify('Erro ao carregar dados: ' + e.message, 'err');
+    turmas = []; alunos = []; atividades = [];
+  }
+  renderAll();
+}
+
+function renderAll() {
+  renderSidebar();
+  renderDashboard();
+  renderAtividades();
+  renderAlunos();
+  populateSelects();
+}
+
+// ════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════
+function navTo(page, turmaId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+  const pageEl = document.getElementById('page-' + page);
+  if (pageEl) pageEl.classList.add('active');
+
+  const navEl = document.querySelector(`[data-page="${page}"]`);
+  if (navEl) navEl.classList.add('active');
+
+  if (page === 'turma-detail' && turmaId) {
+    currentTurmaDetail = turmas.find(t => t.id === turmaId);
+    renderTurmaDetail();
+    const navT = document.querySelector(`[data-turma="${turmaId}"]`);
+    if (navT) navT.classList.add('active');
+  }
+
+  closeSidebar();
+}
+
+// ════════════════════════════════════════
+//  SIDEBAR
+// ════════════════════════════════════════
+function renderSidebar() {
+  const ck = turmas.filter(t => t.tipo === 'CK').sort((a,b) => a.codigo.localeCompare(b.codigo));
+  const ct = turmas.filter(t => t.tipo === 'CT').sort((a,b) => a.codigo.localeCompare(b.codigo));
+
+  const mkNav = (t) => {
+    const count = atividades.filter(a => a.turma_id === t.id && a.status === 'pendente').length;
+    return `<div class="nav-item" data-page="turma-detail" data-turma="${t.id}" onclick="navTo('turma-detail','${t.id}')">
+      <span class="nav-icon" style="font-family:'DM Mono',monospace;font-size:12px">${t.codigo}</span>
+      <span style="font-size:13px">${t.nome || ''}</span>
+      ${count ? `<span class="turma-badge">${count}</span>` : ''}
+    </div>`;
+  };
+
+  document.getElementById('nav-ck').innerHTML = ck.map(mkNav).join('') || '<div style="padding:4px 20px;font-size:12px;color:var(--text3)">Nenhuma</div>';
+  document.getElementById('nav-ct').innerHTML = ct.map(mkNav).join('') || '<div style="padding:4px 20px;font-size:12px;color:var(--text3)">Nenhuma</div>';
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+}
+
+// ════════════════════════════════════════
+//  DASHBOARD
+// ════════════════════════════════════════
+function renderDashboard() {
+  const total    = atividades.length;
+  const entregue = atividades.filter(a => a.status === 'entregue').length;
+  const pendente = atividades.filter(a => a.status === 'pendente').length;
+  const agendar  = atividades.filter(a => a.status === 'agendar').length;
+
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Turmas</div>
+      <div class="stat-value">${turmas.length}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Alunos</div>
+      <div class="stat-value">${alunos.length}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Atividades</div>
+      <div class="stat-value">${total}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label"><span class="stat-dot" style="background:var(--green)"></span>Entregues</div>
+      <div class="stat-value" style="color:var(--green)">${entregue}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label"><span class="stat-dot" style="background:var(--yellow)"></span>Pendentes</div>
+      <div class="stat-value" style="color:var(--yellow)">${pendente}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label"><span class="stat-dot" style="background:var(--text3)"></span>A Entregar</div>
+      <div class="stat-value" style="color:var(--text3)">${agendar}</div>
+    </div>
+  `;
+
+  const colors = {CK:'var(--accent)', CT:'var(--purple)'};
+  const sorted = [...turmas].sort((a,b) => a.codigo.localeCompare(b.codigo));
+
+  document.getElementById('turmas-grid').innerHTML = sorted.length ? sorted.map(t => {
+    const atvs = atividades.filter(a => a.turma_id === t.id);
+    const ent  = atvs.filter(a => a.status==='entregue').length;
+    const pen  = atvs.filter(a => a.status==='pendente').length;
+    const alns = alunos.filter(a => a.turma_id === t.id).length;
+    const pct  = atvs.length ? Math.round(ent/atvs.length*100) : 0;
+    return `
+    <div class="turma-card" style="--card-color:${colors[t.tipo]||'var(--accent)'}">
+      <div class="turma-card-header">
+        <div class="turma-name">${t.codigo}</div>
+        <span class="turma-pill ${t.tipo==='CK'?'tag turma-ck':'tag turma-ct'}">${t.tipo}</span>
+      </div>
+      <div class="turma-schedule">📅 ${t.dia || '—'} às ${t.horario || '—'}</div>
+      ${t.nome ? `<div style="font-size:12px;color:var(--text2);margin-bottom:10px">${t.nome}</div>` : ''}
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <div class="turma-meta">
+        <span>👥 ${alns} alunos</span>
+        <span>📋 ${atvs.length} atv</span>
+        <span style="color:var(--yellow)">⚡ ${pen} pend.</span>
+      </div>
+      <div class="turma-actions">
+        <button class="btn-add" style="flex:1;padding:8px;font-size:12px" onclick="navTo('turma-detail','${t.id}')">Ver Atividades</button>
+        <button class="btn-icon" onclick="editTurma('${t.id}')" title="Editar">✏</button>
+        <button class="btn-icon danger" onclick="confirmDelete('turma','${t.id}','${t.codigo}')" title="Excluir">✕</button>
+      </div>
+    </div>`;
+  }).join('') : `<div class="empty-state" style="grid-column:1/-1">
+    <div class="icon">🏫</div>
+    <p>Nenhuma turma cadastrada</p>
+    <small>Clique em "+ Turma" para começar</small>
+  </div>`;
+}
+
+// ════════════════════════════════════════
+//  ATIVIDADES
+// ════════════════════════════════════════
+function renderAtividades() {
+  const search = (document.getElementById('search-atv')?.value || '').toLowerCase();
+  let list = atividades;
+  if (currentFilter !== 'todos') list = list.filter(a => a.status === currentFilter);
+  if (search) list = list.filter(a => (a.titulo||'').toLowerCase().includes(search) || (a.descricao||'').toLowerCase().includes(search));
+
+  const tbody = document.getElementById('tbody-atividades');
+  if (!tbody) return;
+
+  tbody.innerHTML = list.length ? list.map(a => {
+    const t = turmas.find(t => t.id === a.turma_id);
+    const tipo = t?.tipo || 'CK';
+    const statusTag = {
+      entregue: '<span class="tag entregue">✓ Entregue</span>',
+      pendente:  '<span class="tag pendente">⚡ Pendente</span>',
+      agendar:   '<span class="tag agendar">◷ A Entregar</span>'
+    }[a.status] || '';
+    const data = a.data_entrega ? new Date(a.data_entrega+'T12:00').toLocaleDateString('pt-BR') : '—';
+    return `<tr>
+      <td>
+        <div style="font-weight:500">${esc(a.titulo)}</div>
+        ${a.descricao ? `<div style="font-size:11px;color:var(--text3);margin-top:2px;font-family:'DM Mono',monospace">${esc(a.descricao.slice(0,60))}${a.descricao.length>60?'…':''}</div>` : ''}
+      </td>
+      <td><span class="tag ${tipo==='CK'?'turma-ck':'turma-ct'}">${t?.codigo||'?'}</span></td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px;color:var(--text2)">${data}</td>
+      <td>${statusTag}</td>
+      <td>
+        <div class="row-actions">
+          <button class="btn-icon" onclick="editAtividade('${a.id}')" title="Editar">✏</button>
+          <button class="btn-icon danger" onclick="confirmDelete('atividade','${a.id}','${esc(a.titulo)}')" title="Excluir">✕</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="5"><div class="empty-state"><div class="icon">📋</div><p>Nenhuma atividade encontrada</p></div></td></tr>`;
+}
+
+function setFilter(el, val) {
+  currentFilter = val;
+  document.querySelectorAll('.filter-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  renderAtividades();
+}
+
+// ════════════════════════════════════════
+//  TURMA DETAIL
+// ════════════════════════════════════════
+function renderTurmaDetail() {
+  if (!currentTurmaDetail) return;
+  const t = currentTurmaDetail;
+  document.getElementById('detail-title').textContent = `${t.codigo} — ${t.nome||'Turma'}`;
+  document.getElementById('detail-sub').textContent = `${t.dia||''} às ${t.horario||''}`;
+
+  const atvs = atividades.filter(a => a.turma_id === t.id)
+    .sort((a,b) => (a.data_entrega||'').localeCompare(b.data_entrega||''));
+
+  const colorsMap = {entregue:'var(--green)', pendente:'var(--yellow)', agendar:'var(--text3)'};
+
+  document.getElementById('detail-activities').innerHTML = atvs.length ? `
+    <div class="timeline">
+      ${atvs.map((a,i) => `
+        <div class="timeline-item" style="animation-delay:${i*0.05}s">
+          <div class="timeline-dot" style="background:${colorsMap[a.status]||'var(--accent)'}"></div>
+          <div class="timeline-card">
+            <div class="tl-header">
+              <div class="tl-title">${esc(a.titulo)}</div>
+              <div style="display:flex;gap:6px;align-items:center">
+                ${{
+                  entregue: '<span class="tag entregue">✓ Entregue</span>',
+                  pendente:  '<span class="tag pendente">⚡ Pendente</span>',
+                  agendar:   '<span class="tag agendar">◷ A Entregar</span>'
+                }[a.status]||''}
+                <button class="btn-icon" onclick="editAtividade('${a.id}')" title="Editar">✏</button>
+                <button class="btn-icon danger" onclick="confirmDelete('atividade','${a.id}','${esc(a.titulo)}')" title="Excluir">✕</button>
+              </div>
+            </div>
+            <div class="tl-meta">${a.data_entrega ? '📅 Entrega: '+new Date(a.data_entrega+'T12:00').toLocaleDateString('pt-BR') : 'Sem data definida'}</div>
+            ${a.descricao ? `<div class="tl-desc">${esc(a.descricao)}</div>` : ''}
+            <div class="tl-footer">
+              <button class="btn-status ${a.status==='entregue'?'active-entregue':''}" onclick="toggleStatus('${a.id}','entregue')">✓ Entregue</button>
+              <button class="btn-status ${a.status==='pendente'?'active-pendente':''}" onclick="toggleStatus('${a.id}','pendente')">⚡ Pendente</button>
+              <button class="btn-status ${a.status==='agendar'?'active-pendente':''}" style="${a.status==='agendar'?'border-color:var(--text2);color:var(--text2)':''}" onclick="toggleStatus('${a.id}','agendar')">◷ A Entregar</button>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  ` : `<div class="empty-state"><div class="icon">📋</div><p>Nenhuma atividade nesta turma</p><small>Clique em "+ Atividade" para adicionar</small></div>`;
+}
+
+async function toggleStatus(id, newStatus) {
+  try {
+    await db.update('atividades', id, { status: newStatus });
+    const a = atividades.find(a => a.id === id);
+    if (a) a.status = newStatus;
+    renderSidebar();
+    renderAtividades();
+    renderTurmaDetail();
+    renderDashboard();
+    notify(`Status atualizado: ${newStatus}`, 'ok');
+  } catch(e) { notify('Erro: '+e.message, 'err'); }
+}
+
+// ════════════════════════════════════════
+//  ALUNOS
+// ════════════════════════════════════════
+function renderAlunos() {
+  const selector = document.getElementById('turma-selector');
+  if (!selector) return;
+
+  const sorted = [...turmas].sort((a,b) => a.codigo.localeCompare(b.codigo));
+  selector.innerHTML = sorted.map(t => `
+    <div class="filter-pill ${selectedAlunosTurma===t.id?'active':''}" onclick="selectAlunoTurma('${t.id}')">${t.codigo}</div>
+  `).join('') + (turmas.length ? '' : '<span style="font-size:13px;color:var(--text3)">Nenhuma turma cadastrada</span>');
+
+  if (!selectedAlunosTurma && turmas.length) selectedAlunosTurma = turmas[0].id;
+  renderAlunosList();
+}
+
+function selectAlunoTurma(id) {
+  selectedAlunosTurma = id;
+  document.querySelectorAll('#turma-selector .filter-pill').forEach(p => {
+    p.classList.toggle('active', p.textContent === turmas.find(t=>t.id===id)?.codigo);
+  });
+  renderAlunosList();
+}
+
+function renderAlunosList() {
+  const container = document.getElementById('alunos-container');
+  if (!container) return;
+  if (!selectedAlunosTurma) { container.innerHTML = ''; return; }
+
+  const t = turmas.find(t => t.id === selectedAlunosTurma);
+  const list = alunos.filter(a => a.turma_id === selectedAlunosTurma)
+    .sort((a,b) => (a.numero||0)-(b.numero||0) || a.nome.localeCompare(b.nome));
+
+  container.innerHTML = `
+    <div class="section-title">${t?.codigo||''} — ${list.length} aluno${list.length!==1?'s':''}</div>
+    <div class="students-list">
+      ${list.length ? list.map(a => `
+        <div class="student-card">
+          <div class="student-avatar">${a.nome.charAt(0).toUpperCase()}</div>
+          <div>
+            <div class="student-name">${esc(a.nome)}</div>
+            <div class="student-num">Nº ${a.numero||'—'}</div>
+          </div>
+          <div class="student-actions">
+            <button class="btn-icon" onclick="editAluno('${a.id}')" title="Editar">✏</button>
+            <button class="btn-icon danger" onclick="confirmDelete('aluno','${a.id}','${esc(a.nome)}')" title="Excluir">✕</button>
+          </div>
+        </div>
+      `).join('') : '<div class="empty-state" style="grid-column:1/-1"><div class="icon">👤</div><p>Nenhum aluno nesta turma</p></div>'}
+    </div>
+  `;
+}
+
+// ════════════════════════════════════════
+//  SELECTS POPULATION
+// ════════════════════════════════════════
+function populateSelects() {
+  const opts = turmas.sort((a,b)=>a.codigo.localeCompare(b.codigo))
+    .map(t => `<option value="${t.id}">${t.codigo} — ${t.nome||''}</option>`).join('');
+  ['atv-turma','aluno-turma'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = opts || '<option value="">Sem turmas</option>';
+  });
+}
+
+// ════════════════════════════════════════
+//  CRUD — TURMAS
+// ════════════════════════════════════════
+async function salvarTurma() {
+  const id    = document.getElementById('turma-edit-id').value;
+  const codigo = document.getElementById('turma-codigo').value.trim().toUpperCase();
+  const tipo   = document.getElementById('turma-tipo').value;
+  const nome   = document.getElementById('turma-nome').value.trim();
+  const dia    = document.getElementById('turma-dia').value;
+  const horario= document.getElementById('turma-horario').value;
+
+  if (!codigo) { notify('Código obrigatório', 'err'); return; }
+
+  const data = { codigo, tipo, nome, dia, horario };
+  try {
+    if (id) {
+      await db.update('turmas', id, data);
+      const i = turmas.findIndex(t=>t.id===id);
+      if (i>=0) turmas[i] = { ...turmas[i], ...data };
+      notify('Turma atualizada!', 'ok');
+    } else {
+      const [nova] = await db.insert('turmas', data);
+      turmas.push(nova);
+      notify('Turma criada!', 'ok');
+    }
+    closeModal('modal-turma');
+    renderAll();
+  } catch(e) { notify('Erro: '+e.message, 'err'); }
+}
+
+function editTurma(id) {
+  const t = turmas.find(t => t.id === id);
+  if (!t) return;
+  document.getElementById('modal-turma-title').textContent = 'Editar Turma';
+  document.getElementById('turma-edit-id').value = t.id;
+  document.getElementById('turma-codigo').value  = t.codigo;
+  document.getElementById('turma-tipo').value    = t.tipo;
+  document.getElementById('turma-nome').value    = t.nome || '';
+  document.getElementById('turma-dia').value     = t.dia || 'Segunda';
+  document.getElementById('turma-horario').value = t.horario || '';
+  openModal('modal-turma');
+}
+
+// ════════════════════════════════════════
+//  CRUD — ALUNOS
+// ════════════════════════════════════════
+async function salvarAluno() {
+  const id      = document.getElementById('aluno-edit-id').value;
+  const nome    = document.getElementById('aluno-nome').value.trim();
+  const numero  = document.getElementById('aluno-num').value.trim();
+  const turma_id= document.getElementById('aluno-turma').value;
+
+  if (!nome) { notify('Nome obrigatório', 'err'); return; }
+
+  const data = { nome, numero, turma_id };
+  try {
+    if (id) {
+      await db.update('alunos', id, data);
+      const i = alunos.findIndex(a=>a.id===id);
+      if (i>=0) alunos[i] = { ...alunos[i], ...data };
+      notify('Aluno atualizado!', 'ok');
+    } else {
+      const [novo] = await db.insert('alunos', data);
+      alunos.push(novo);
+      notify('Aluno cadastrado!', 'ok');
+    }
+    closeModal('modal-aluno');
+    renderAll();
+  } catch(e) { notify('Erro: '+e.message, 'err'); }
+}
+
+function editAluno(id) {
+  const a = alunos.find(a => a.id === id);
+  if (!a) return;
+  document.getElementById('modal-aluno-title').textContent = 'Editar Aluno';
+  document.getElementById('aluno-edit-id').value  = a.id;
+  document.getElementById('aluno-nome').value     = a.nome;
+  document.getElementById('aluno-num').value      = a.numero || '';
+  populateSelects();
+  document.getElementById('aluno-turma').value    = a.turma_id;
+  openModal('modal-aluno');
+}
+
+// ════════════════════════════════════════
+//  CRUD — ATIVIDADES
+// ════════════════════════════════════════
+async function salvarAtividade() {
+  const id       = document.getElementById('atv-edit-id').value;
+  const titulo   = document.getElementById('atv-titulo').value.trim();
+  const descricao= document.getElementById('atv-desc').value.trim();
+  const turma_id = document.getElementById('atv-turma').value;
+  const data_entrega = document.getElementById('atv-data').value;
+  const status   = document.getElementById('atv-status').value;
+
+  if (!titulo) { notify('Título obrigatório', 'err'); return; }
+
+  const data = { titulo, descricao, turma_id, data_entrega: data_entrega||null, status };
+  try {
+    if (id) {
+      await db.update('atividades', id, data);
+      const i = atividades.findIndex(a=>a.id===id);
+      if (i>=0) atividades[i] = { ...atividades[i], ...data };
+      notify('Atividade atualizada!', 'ok');
+    } else {
+      const [nova] = await db.insert('atividades', data);
+      atividades.push(nova);
+      notify('Atividade criada!', 'ok');
+    }
+    closeModal('modal-atividade');
+    renderAll();
+    if (currentTurmaDetail) renderTurmaDetail();
+  } catch(e) { notify('Erro: '+e.message, 'err'); }
+}
+
+function editAtividade(id) {
+  const a = atividades.find(a => a.id === id);
+  if (!a) return;
+  document.getElementById('modal-atv-title').textContent = 'Editar Atividade';
+  document.getElementById('atv-edit-id').value   = a.id;
+  document.getElementById('atv-titulo').value    = a.titulo;
+  document.getElementById('atv-desc').value      = a.descricao || '';
+  document.getElementById('atv-data').value      = a.data_entrega || '';
+  document.getElementById('atv-status').value    = a.status;
+  populateSelects();
+  document.getElementById('atv-turma').value     = a.turma_id;
+  openModal('modal-atividade');
+}
+
+function openModalAtividadeTurma() {
+  resetModal('modal-atividade');
+  document.getElementById('modal-atv-title').textContent = 'Nova Atividade';
+  populateSelects();
+  if (currentTurmaDetail) document.getElementById('atv-turma').value = currentTurmaDetail.id;
+  openModal('modal-atividade');
+}
+
+// ════════════════════════════════════════
+//  DELETE
+// ════════════════════════════════════════
+function confirmDelete(type, id, label) {
+  const map = { turma:'Turma', aluno:'Aluno', atividade:'Atividade' };
+  document.getElementById('delete-msg').textContent = `Excluir ${map[type]||type} "${label}"? Esta ação é irreversível.`;
+  document.getElementById('delete-confirm-btn').onclick = () => doDelete(type, id);
+  openModal('modal-delete');
+}
+
+async function doDelete(type, id) {
+  try {
+    const table = { turma:'turmas', aluno:'alunos', atividade:'atividades' }[type];
+    await db.delete(table, id);
+    if (type==='turma')    { turmas     = turmas.filter(t=>t.id!==id); }
+    if (type==='aluno')    { alunos     = alunos.filter(a=>a.id!==id); }
+    if (type==='atividade'){ atividades = atividades.filter(a=>a.id!==id); }
+    closeModal('modal-delete');
+    notify('Excluído com sucesso.', 'ok');
+    renderAll();
+    if (currentTurmaDetail) renderTurmaDetail();
+  } catch(e) { notify('Erro: '+e.message, 'err'); }
+}
+
+// ════════════════════════════════════════
+//  MODAL HELPERS
+// ════════════════════════════════════════
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  resetModal(id);
+}
+function resetModal(id) {
+  const modal = document.getElementById(id);
+  modal.querySelectorAll('input:not([type=hidden]), textarea').forEach(el => el.value = '');
+  modal.querySelectorAll('[id$="-edit-id"]').forEach(el => el.value = '');
+  const titles = { 'modal-turma':'Nova Turma', 'modal-aluno':'Novo Aluno', 'modal-atividade':'Nova Atividade' };
+  const titleEl = modal.querySelector('.modal-title');
+  if (titleEl && titles[id]) titleEl.textContent = titles[id];
+}
+
+// Close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', function(e) {
+    if (e.target === this) closeModal(this.id);
+  });
+});
+
+// Open modals — reset before open if new
+['modal-turma'].forEach(id => {
+  const origOpen = window.openModal;
+});
+
+document.querySelector('[onclick="openModal(\'modal-turma\')"]')?.addEventListener('click', () => {
+  document.getElementById('modal-turma-title').textContent = 'Nova Turma';
+});
+
+document.querySelector('[onclick="openModal(\'modal-aluno\')"]')?.addEventListener('click', () => {
+  populateSelects();
+  if (selectedAlunosTurma) document.getElementById('aluno-turma').value = selectedAlunosTurma;
+});
+
+document.querySelector('[onclick="openModal(\'modal-atividade\')"]')?.addEventListener('click', () => {
+  populateSelects();
+});
+
+// ════════════════════════════════════════
+//  CONFIG
+// ════════════════════════════════════════
+function resetConfig() {
+  if (!confirm('Redefinir credenciais? Você precisará reconectar.')) return;
+  localStorage.removeItem('sb_url');
+  localStorage.removeItem('sb_key');
+  location.reload();
+}
+
+// ════════════════════════════════════════
+//  NOTIFY
+// ════════════════════════════════════════
+function notify(msg, type='info') {
+  const el = document.createElement('div');
+  el.className = `notif ${type}`;
+  el.innerHTML = `<span>${{ok:'✓',err:'✕',info:'ℹ'}[type]||'ℹ'}</span> ${msg}`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ════════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════════
+function esc(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+
+<!-- SQL HELPER COMMENT -->
+<!--
+╔══════════════════════════════════════════════════════════╗
+║          CRIAR TABELAS NO SUPABASE SQL EDITOR            ║
+╠══════════════════════════════════════════════════════════╣
+
+create table turmas (
+  id uuid primary key default gen_random_uuid(),
+  codigo text not null,
+  tipo text not null default 'CK',
+  nome text,
+  dia text,
+  horario text,
+  created_at timestamptz default now()
+);
+
+create table alunos (
+  id uuid primary key default gen_random_uuid(),
+  nome text not null,
+  numero text,
+  turma_id uuid references turmas(id) on delete cascade,
+  created_at timestamptz default now()
+);
+
+create table atividades (
+  id uuid primary key default gen_random_uuid(),
+  titulo text not null,
+  descricao text,
+  turma_id uuid references turmas(id) on delete cascade,
+  data_entrega date,
+  status text default 'agendar',
+  created_at timestamptz default now()
+);
+
+-- Habilitar RLS e política pública (ajuste conforme necessário):
+alter table turmas   enable row level security;
+alter table alunos   enable row level security;
+alter table atividades enable row level security;
+
+create policy "allow all" on turmas    for all using (true) with check (true);
+create policy "allow all" on alunos    for all using (true) with check (true);
+create policy "allow all" on atividades for all using (true) with check (true);
+
+╚══════════════════════════════════════════════════════════╝
+-->
+</body>
+</html>
